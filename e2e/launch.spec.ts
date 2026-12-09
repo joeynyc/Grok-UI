@@ -763,7 +763,6 @@ test.describe.serial('public launch path', () => {
   })
 
   test('keeps Fleet navigation and session actions usable across phone widths', async ({ page }) => {
-    await page.goto('/')
     await registerControlledFleetHost(page)
 
     for (const viewport of [
@@ -771,8 +770,10 @@ test.describe.serial('public launch path', () => {
       { width: 390, height: 844 },
       { width: 430, height: 932 },
     ]) {
+      // Leave the SPA so each width starts with a fresh document, not a reload of a hash route.
+      await page.goto('about:blank')
       await page.setViewportSize(viewport)
-      await page.reload()
+      await page.goto('/')
 
       const mobileNav = page.getByRole('navigation', { name: 'Mobile navigation' })
       await expect(mobileNav).toBeVisible()
