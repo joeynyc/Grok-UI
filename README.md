@@ -107,7 +107,7 @@ choices, and interruption.
 
 <div align="center">
 <a href="https://raw.githubusercontent.com/joeynyc/Grok-UI/main/docs/architecture.svg">
-<img src="docs/architecture.svg" width="820" alt="Browser connected to a local Grok UI supervisor, local state and ACP control, plus authenticated read-only remote host agents"/>
+<img src="docs/architecture.svg" width="820" alt="Browser connected to a local Grok UI supervisor with local ACP control, read-only fleet monitoring, and separate-token, opt-in control limited to managed sessions"/>
 </a>
 </div>
 
@@ -122,7 +122,8 @@ tokens never enter the browser.
 
 ### Requirements
 
-- Node.js 22 or newer
+- Node.js 22 or newer to run the packaged CLI
+- Node.js 22.12 or newer to build from source (see [contributor requirements](CONTRIBUTING.md#development) for the full toolchain)
 - A working [`grok`](https://github.com/xai-org/grok-build) installation
 - Grok Build account access
 

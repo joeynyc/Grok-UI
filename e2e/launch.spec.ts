@@ -763,7 +763,6 @@ test.describe.serial('public launch path', () => {
   })
 
   test('keeps Fleet navigation and session actions usable across phone widths', async ({ page }) => {
-    await page.goto('/')
     await registerControlledFleetHost(page)
 
     for (const viewport of [
@@ -771,8 +770,10 @@ test.describe.serial('public launch path', () => {
       { width: 390, height: 844 },
       { width: 430, height: 932 },
     ]) {
+      // Leave the SPA so each width starts with a fresh document, not a reload of a hash route.
+      await page.goto('about:blank')
       await page.setViewportSize(viewport)
-      await page.reload()
+      await page.goto('/')
 
       const mobileNav = page.getByRole('navigation', { name: 'Mobile navigation' })
       await expect(mobileNav).toBeVisible()
@@ -887,21 +888,22 @@ test.describe.serial('public launch path', () => {
 
   test('keeps supporting text readable across every dashboard section', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1000 })
-    await page.goto('/')
+    await registerLiveSession()
 
-    for (const section of [
-      'live',
-      'control',
-      'runs',
-      'changes',
-      'overview',
-      'sessions',
-      'activity',
-      'library',
-      'memory',
-      'themes',
-    ]) {
+    for (const [section, heading] of [
+      ['live', /In the loop/],
+      ['control', /Run the room/],
+      ['runs', /One command field/],
+      ['changes', /See the work/],
+      ['overview', /Your Grok/],
+      ['sessions', /Nothing buried/],
+      ['activity', /The shape of/],
+      ['library', /What Grok can/],
+      ['memory', /Memory without/],
+      ['themes', /command atmosphere/],
+    ] as const) {
       await page.goto(`/#/${section}`)
+      await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
       expect(await unreadableVisibleText(page), `${section} contains text below 8px`).toEqual([])
       if (section === 'library') {
         await page.getByRole('button', { name: 'Inspect this workspace' }).click()
