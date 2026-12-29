@@ -147,6 +147,13 @@ const agent = acp.agent({ name: 'grok-e2e' })
       process.stderr.write('Simulated ACP child crash for recovery coverage.\n')
       process.exit(86)
     }
+    if (instruction === 'Omit token usage') return { stopReason: 'end_turn' }
+    if (instruction === 'Report zero token usage') {
+      return {
+        stopReason: 'end_turn',
+        usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0 },
+      }
+    }
     if (instruction === 'Verify recovered control session') {
       return {
         stopReason: 'end_turn',

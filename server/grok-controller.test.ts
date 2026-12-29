@@ -28,6 +28,27 @@ async function waitFor(check: () => boolean, timeoutMs = 2_000): Promise<void> {
 }
 
 describe('GrokController follow-ups', () => {
+  it('keeps the last reported token counts when usage is absent but accepts explicit zeros', async () => {
+    process.env.GROK_BIN = fakeGrok
+    const cwd = await fs.mkdtemp(path.join(os.tmpdir(), 'grok-ui-usage-'))
+    cleanup.push(cwd)
+    const controller = new GrokController()
+    controllers.push(controller)
+
+    async function complete(prompt: string) {
+      await controller.promptSession({ sessionId: 'usage-fixture', cwd, prompt })
+      await waitFor(() => controller.snapshot().sessions[0]?.state === 'idle')
+      return controller.snapshot().sessions[0]
+    }
+
+    const zeros = { inputTokens: 0, outputTokens: 0, totalTokens: 0 }
+    const reported = { inputTokens: 3, outputTokens: 4, totalTokens: 7, tokenTelemetryAvailable: true }
+    expect(await complete('Omit token usage')).toMatchObject({ ...zeros, tokenTelemetryAvailable: false })
+    expect(await complete('Verify recovered control session')).toMatchObject(reported)
+    expect(await complete('Omit token usage')).toMatchObject(reported)
+    expect(await complete('Report zero token usage')).toMatchObject({ ...zeros, tokenTelemetryAvailable: true })
+  })
+
   it('runs the first prompt after attaching a recorded session', async () => {
     process.env.GROK_BIN = fakeGrok
     const workspace = await fs.mkdtemp(path.join(os.tmpdir(), 'grok-ui-attach-'))

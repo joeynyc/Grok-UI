@@ -64,6 +64,22 @@ function safeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
+function isTokenCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+}
+
+// SDK 2's stable PromptResponse omits usage, but agents can still send it.
+function promptTelemetry(response: PromptResponse) {
+  const usage = 'usage' in response ? response.usage : undefined
+  if (!usage || typeof usage !== 'object'
+    || !('inputTokens' in usage) || !isTokenCount(usage.inputTokens)
+    || !('outputTokens' in usage) || !isTokenCount(usage.outputTokens)
+    || !('totalTokens' in usage) || !isTokenCount(usage.totalTokens)) return
+
+  const { inputTokens, outputTokens, totalTokens } = usage
+  return { inputTokens, outputTokens, totalTokens, tokenTelemetryAvailable: true }
+}
+
 function sessionSeed(id: string, cwd: string, prompt: string, model = ''): ControlSession {
   const timestamp = now()
   return {
@@ -732,10 +748,7 @@ export class GrokController extends EventEmitter {
       error: '',
       cancellationStatus: cancelled ? 'confirmed' : 'none',
       cancelledAt: cancelled ? timestamp : '',
-      inputTokens: response.usage?.inputTokens || session.inputTokens,
-      outputTokens: response.usage?.outputTokens || session.outputTokens,
-      totalTokens: response.usage?.totalTokens || session.totalTokens,
-      tokenTelemetryAvailable: Boolean(response.usage) || session.tokenTelemetryAvailable,
+      ...promptTelemetry(response),
       queue: remaining,
     })
     this.emitSnapshot()
